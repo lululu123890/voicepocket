@@ -12,7 +12,7 @@ A private, browser-based audio notebook for meetings, lectures and interviews.
 1. **导入录音**：选择本地文件或体验合成会议示例。
 2. **检查音质**：看看声音是否偏小、是否疑似爆音或有太多安静片段；原声与清晰试听（高通与有限增益）可切换，还能模拟嘈杂环境试听。
 3. **自动转写**：点击后下载免费开源的多语言 Whisper 多语言量化模型（默认均衡 Base 约 77 MB，快速 Tiny 约 41 MB、细致 Small 约 249 MB；另有运行时文件），通过 CPU/WASM 或 WebGPU 在浏览器运行。支持中文、英文或自动识别。不同试听版本转写分别保存，可以对照与修正。
-4. **查找内容**：关键词定位到转写片段，点击时间回听，标记重点并编辑文字、添加自己的感悟。
+4. **查找内容**：支持简繁中文的关键词定位到转写片段，点击时间回听，标记重点并编辑文字、添加自己的感悟。
 5. **导出**：生成 TXT、SRT 字幕、重点笔记、带时间戳 JSON 或当前试听的 WAV。
 
 默认有一个约 30 秒的虚构会议示例，中文合成语音与原始文案已配好时间范围，可以马上体验播放器、搜索「周五」、标记和导出，即便未下载 ASR 模型。示例字幕是手工标注，不冒充 AI 转写结果。
@@ -49,6 +49,6 @@ node --test tests/*.test.mjs
 
 模型：[Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny)、[Base](https://huggingface.co/onnx-community/whisper-base)、[Small](https://huggingface.co/onnx-community/whisper-small)（OpenAI Whisper 多语言模型的 ONNX 版本）；固定 revision 和 Transformers.js 3.8.1；CPU/WASM 或 WebGPU。模型、运行时及其资产适用各自上游许可。示例使用原始虚构中文文本和 Windows 中文合成语音，不包含私有研究数据或真实会议录音。
 
-2026-12-31：已在公开网页实际完成 Tiny 模型 CPU/WASM 中文转写，返回 4 个时间戳片段，含明显错字；示例字幕可用于回听核对。所有模型仍应人工校对。
+2026-12-31：公开网页实际完成 Tiny 与 Base 模型 CPU/WASM 中文会议示例转写，两者均返回 4 个带时间戳片段，Base 在该例中保留了周五时间与完整末句，但仍有错字。Small 和 WebGPU 未实测；示例字幕可用于回听核对，不把单例当作准确率基准。中文模式将结果显示为简体（JSON 保留发生转换的原始文字）；搜索兼容繁简输入。繁简转换使用随项目分发的 OpenCC JS 1.4.2 t2cn 浏览器模块，许可见 docs/vendor/opencc-js。
 
 AI-assisted project. MIT license for project code.

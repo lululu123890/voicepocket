@@ -1,4 +1,4 @@
-import {TARGET_RATE,MAX_SECONDS,MAX_BYTES,inspectAudio,bins,enhance,addNoise,encodeWav,timeLabel,normalizeSegments,asrSegments,searchSegments,parseSrt,makeSrt,makeText} from "./core.mjs?v=1";
+import {TARGET_RATE,MAX_SECONDS,MAX_BYTES,inspectAudio,bins,enhance,addNoise,encodeWav,timeLabel,normalizeSegments,asrSegments,searchSegments,parseSrt,makeSrt,makeText,simplifyChinese} from "./core.mjs?v=3";
 import {chooseModel} from "./model-catalog.mjs?v=2";
 const $=id=>document.getElementById(id),audio=$("audio"),canvas=$("wave");
 let rec=null,mode="original",versions=[],current=null,onlyStars=false,dirty=false,loading=false,worker=null,ready=false,busy=false,pending=null,stopAt=null,edit=null,toastTimer,loadSerial=0,modelDevice="",loadedModel="";
@@ -118,7 +118,7 @@ $("addSegment").onclick=()=>editSegment();
 $("editSave").onclick=()=>{
  if(!edit||!rec||!$("editForm").reportValidity())return;
  try{const start=Number($("editStart").value),end=Number($("editEnd").value),text=$("editText").value.trim(),note=$("editNote").value;
- const old=edit.v?.segments.find(s=>s.id===edit.id);const item={start,end,text,note,star:old?.star||false};const list=edit.v?edit.v.segments.filter(s=>s.id!==edit.id):[];const normalized=normalizeSegments([...list,item],rec.duration);
+ const old=edit.v?.segments.find(s=>s.id===edit.id);const item={start,end,text,note,star:old?.star||false,...(old?.rawText?{rawText:old.rawText}:{})};const list=edit.v?edit.v.segments.filter(s=>s.id!==edit.id):[];const normalized=normalizeSegments([...list,item],rec.duration);
  if(edit.v){edit.v.segments=normalized;current=edit.v.id}else addVersion("手动笔记",normalized,"手动录入，可编辑。");dirty=true;$("editDialog").close();renderSegments();refreshControls();
  }catch(e){$("editError").textContent=e.message||"时间或文本无效"}
 };
@@ -140,7 +140,7 @@ function startTranscribe(){
   else if(m.type==="progress")status("正在下载 "+m.file+"（当前文件进度）",m.pct??null);
   else if(m.type==="ready"){ready=true;modelDevice=m.device;loadedModel=m.key||pending?.model||chosen().key;$("modelBadge").textContent=(m.device==="webgpu"?"GPU":"CPU")+" · "+chooseModel(loadedModel).name;beginTranscribe()}
   else if(m.type==="result"){const request=pending;pending=null;busy=false;
-   if(rec&&request?.recording===rec.id){const result=asrSegments(m.result,rec.duration);if(result.segments.length){const label=request.modeLabel+" · AI 转写（"+chooseModel(request.model).name+"）";addVersion(label,result.segments,"Whisper "+request.model+" 本机转写"+(result.estimated?"；部分时间范围未精确生成，请回听核对。":"；可编辑修正。"));status("完成：生成 "+result.segments.length+" 段文字。可以搜索、回听和修改。");flash("转写已完成")}else status("模型没有识别到文字。请检查录音、语言选项或换一个试听版本。");}
+   if(rec&&request?.recording===rec.id){const result=asrSegments(m.result,rec.duration);if(request.language==="chinese"){result.segments=result.segments.map(s=>{const text=simplifyChinese(s.text);return text===s.text?s:{...s,text,rawText:s.text}})}if(result.segments.length){const label=request.modeLabel+" · AI 转写（"+chooseModel(request.model).name+"）";addVersion(label,result.segments,"Whisper "+request.model+" 本机转写"+(request.language==="chinese"?"（简体显示）":"")+(result.estimated?"；部分时间范围未精确生成，请回听核对。":"；可编辑修正。"));status("完成：生成 "+result.segments.length+" 段文字。可以搜索、回听和修改。");flash("转写已完成")}else status("模型没有识别到文字。请检查录音、语言选项或换一个试听版本。");}
    refreshControls();}
   else if(m.type==="error"){unloadModel();status("本机转写未完成：网络、设备或内存可能不足。请重试，或切换 CPU；也可导入字幕。");console.warn("Whisper:",m.message);}
  };

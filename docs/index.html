@@ -33,7 +33,7 @@
 <p class="small muted">原声、清晰或嘈杂版本均可单独转写；结果保存为不同文字版本，方便对照，不覆盖已有编辑。</p></div>
 <div class="card transcript-card"><div class="card-head"><div><div class="overline">04 / 查找和记录</div><h3>录音笔记</h3></div><select id="versions" aria-label="选择转写版本" disabled><option>暂无转写</option></select></div>
 <div id="transcriptInfo" class="status">先转写录音，或导入已有 SRT / JSON 字幕。</div>
-<div class="search-row"><input id="search" type="search" placeholder="搜索关键词，例如「周五」…" aria-label="搜索录音文字"><button id="onlyStars" aria-pressed="false" class="secondary">☆ 只看重点</button></div>
+<div class="search-row"><input id="search" type="search" placeholder="搜索关键词（支持繁简），例如「周五」…" aria-label="搜索录音文字"><button id="onlyStars" aria-pressed="false" class="secondary">☆ 只看重点</button></div>
 <div class="note-actions"><button id="addSegment" class="text-button">＋ 手动添加文字</button><button id="exportTxt" class="text-button">↓ 全文 TXT</button><button id="exportSrt" class="text-button">↓ SRT</button><button id="exportNotes" class="text-button">↓ 重点笔记</button><button id="exportJson" class="text-button">↓ JSON</button></div>
 <div id="segments" class="segments" aria-live="polite"><div class="empty">文字会出现在这里。点击时间点直接跳到录音。</div></div></div>
 </div>
@@ -42,5 +42,5 @@
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="editDialog"><form method="dialog" id="editForm"><h3 id="editTitle">添加文字</h3><div class="asr-controls"><label>起始（秒）<input id="editStart" type="number" min="0" step=".01" required></label><label>结束（秒）<input id="editEnd" type="number" min="0" step=".01" required></label></div><label>文字<textarea id="editText" rows="4" maxlength="6000" required></textarea></label><label>我的笔记（可空）<textarea id="editNote" rows="2" maxlength="2000"></textarea></label><p id="editError" class="error" role="alert"></p><div class="asr-actions"><button id="editSave" type="button" class="primary">保存</button><button class="secondary" value="cancel" formnovalidate>取消</button></div></form></dialog>
-<script type="module" src="app.mjs?v=2"></script>
+<script type="module" src="app.mjs?v=3"></script>
 </body></html>

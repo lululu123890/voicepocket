@@ -17,3 +17,6 @@ test("demo is real playable PCM and timestamped authored text",()=>{const wav=fs
 
 import {chooseModel,MODELS,DEFAULT_MODEL} from "../docs/model-catalog.mjs";
 test("default multilingual base and explicit pinned model presets",()=>{assert.equal(DEFAULT_MODEL,"base");assert.equal(chooseModel("anything").key,"base");assert.equal(chooseModel("__proto__").key,"base");for(const m of Object.values(MODELS)){assert.match(m.repo,/onnx-community\/whisper-/);assert.match(m.revision,/^[\da-f]{40}$/);assert.ok(m.mb>0)}});
+
+import {simplifyChinese} from "../docs/core.mjs";
+test("Chinese search works across traditional and simplified text",()=>{assert.equal(simplifyChinese("週五下午開會"),"周五下午开会");const rows=normalizeSegments([{start:0,end:2,text:"週五下午開會",rawText:"週五下午開會"}],3);assert.equal(searchSegments(rows,"周五")[0].start,0);assert.equal(rows[0].rawText,"週五下午開會");assert.equal(searchSegments([{text:"周五下午开会",note:""}],"週五").length,1)});

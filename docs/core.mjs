@@ -1,3 +1,6 @@
+import OpenCC from "./vendor/opencc-js/t2cn.mjs";
+const convertChinese=OpenCC.Converter({from:"t",to:"cn"});
+export const simplifyChinese=value=>convertChinese(String(value??""));
 // VoicePocket pure browser helpers. Ported user-facing ideas from the portfolio
 // speech quality audit, timestamp retrieval and noise-robustness projects.
 export const TARGET_RATE=16000;
@@ -65,7 +68,7 @@ export function normalizeSegments(items,duration){
  for(const item of items){
   const start=Number(item.start),end=Number(item.end),text=String(item.text??"").trim();
   if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||start>=duration+.05||end>duration+.25||!text)throw Error("字幕时间或文字无效，请确认与本录音匹配");
-  rows.push({start:clamp(start,0,duration),end:clamp(end,0,duration),text:text.slice(0,6000),star:!!item.star,note:String(item.note??"").slice(0,2000)});
+  rows.push({start:clamp(start,0,duration),end:clamp(end,0,duration),text:text.slice(0,6000),star:!!item.star,note:String(item.note??"").slice(0,2000),...(typeof item.rawText==="string"?{rawText:item.rawText.slice(0,6000)}:{})});
  }
  return rows.filter(r=>r.end>r.start).sort((a,b)=>a.start-b.start||a.end-b.end).map((r,i)=>({...r,id:"s"+i}));
 }
@@ -85,7 +88,7 @@ export function parseSrt(text,duration){
  for(const block of blocks){const lines=block.split("\n"),i=lines.findIndex(l=>l.includes("-->"));if(i<0)throw Error("字幕格式无效：缺少时间范围");const [a,b]=lines[i].split("-->");out.push({start:readTime(a),end:readTime(b.trim().split(/\s+/)[0]),text:lines.slice(i+1).join(" ").trim()})}
  return normalizeSegments(out,duration);
 }
-const norm=s=>String(s??"").normalize("NFKC").toLowerCase();
+const norm=s=>simplifyChinese(String(s??"").normalize("NFKC")).toLowerCase();
 export function searchSegments(segments,query="",starOnly=false){
  const terms=norm(query).trim().split(/\s+/).filter(Boolean);
  return segments.filter(s=>(!starOnly||s.star)&&terms.every(t=>norm(s.text+" "+s.note).includes(t)));
