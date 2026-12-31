@@ -7,6 +7,12 @@ A private, browser-based audio notebook for meetings, lectures and interviews.
 
 ![合成会议录音工作台预览](assets/voicepocket-preview.png)
 
+<details><summary>深色工作台预览</summary>
+
+![VoicePocket 暗色主题](assets/voicepocket-dark.png)
+
+</details>
+
 ## 用它做什么？
 
 1. **导入录音**：选择本地文件或体验合成会议示例。
@@ -39,13 +45,10 @@ Node.js 22+ 可以运行离线测试：
 node --test tests/*.test.mjs
 ~~~
 
-## 项目技术与来源
+## 一点实现细节
 
-本项目把之前三项语音工具的核心思想做成用户友好的 Web 工作台（浏览器 JavaScript 实现，不依赖三个 Python 包）：
+声笺把录音质量检查、试听调整、浏览器本机转写与时间点检索整合为一个面向用户的独立网页应用。录音保持在本地；转写、可修改字幕与重点笔记围绕同一条播放时间轴。页面支持动态声波、播放状态、真实工作台进度、明暗主题与移动端布局。
 
-- [SpeechData Guard](https://github.com/lululu123890/speechdata-guard)：解码后录音音量、疑似削波、安静片段检查，以及重复文件确认。
-- [SpeechRobust Bench](https://github.com/lululu123890/speechrobust-bench)：保留原音的确定性噪声试听、不同试听版本分别转写。
-- [AudioSeek RAG](https://github.com/lululu123890/audioseek-rag)：时间戳、关键词定位、从原录音回听与笔记导出（不假装是生成式问答）。
 
 模型：[Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny)、[Base](https://huggingface.co/onnx-community/whisper-base)、[Small](https://huggingface.co/onnx-community/whisper-small)（OpenAI Whisper 多语言模型的 ONNX 版本）；固定 revision 和 Transformers.js 3.8.1；CPU/WASM 或 WebGPU。模型、运行时及其资产适用各自上游许可。示例使用原始虚构中文文本和 Windows 中文合成语音，不包含私有研究数据或真实会议录音。
 
