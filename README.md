@@ -11,7 +11,7 @@ A private, browser-based audio notebook for meetings, lectures and interviews.
 
 1. **导入录音**：选择本地文件或体验合成会议示例。
 2. **检查音质**：看看声音是否偏小、是否疑似爆音或有太多安静片段；原声与清晰试听（高通与有限增益）可切换，还能模拟嘈杂环境试听。
-3. **自动转写**：点击后下载免费开源的多语言 Whisper tiny 量化模型（模型权重约 41 MB，另有运行时），通过 CPU/WASM 或 WebGPU 在浏览器运行。支持中文、英文或自动识别。不同试听版本转写分别保存，可以对照与修正。
+3. **自动转写**：点击后下载免费开源的多语言 Whisper 多语言量化模型（默认均衡 Base 约 77 MB，快速 Tiny 约 41 MB、细致 Small 约 249 MB；另有运行时文件），通过 CPU/WASM 或 WebGPU 在浏览器运行。支持中文、英文或自动识别。不同试听版本转写分别保存，可以对照与修正。
 4. **查找内容**：关键词定位到转写片段，点击时间回听，标记重点并编辑文字、添加自己的感悟。
 5. **导出**：生成 TXT、SRT 字幕、重点笔记、带时间戳 JSON 或当前试听的 WAV。
 
@@ -22,7 +22,7 @@ A private, browser-based audio notebook for meetings, lectures and interviews.
 - 录音、字幕与个人笔记都在浏览器内处理，不上传到服务器，不使用账号或付费 API。首次主动点击转写时才会向固定的 Transformers.js CDN / Hugging Face 模型仓库下载公开模型；浏览器可缓存文件。
 - 单个文件建议 20 分钟、80 MB 以下；浏览器支持的音频格式取决于设备，录音越长、CPU 越慢，需要等待越久。刷新/离开页面前导出笔记，工作区不自动长期保存个人录音。
 - 质量检查基于浏览器解码的音频，音量/削波/安静比例为近似提示，不是识别准确率或真实 SNR 测量。清晰试听是高通滤波加有限增益，不是神经网络降噪；模拟嘈杂是在副本中添加可复现的人工噪声。原文件不会改写。
-- 小型 Whisper 模型可能识别错字、专有名词、多人重叠和嘈杂语音；提供手工编辑和回听。时间戳来自模型或导入字幕，缺失时间戳会标明整段/不精确。
+- 不同大小的 Whisper 模型均可能识别错字、专有名词、多人重叠和嘈杂语音；提供手工编辑和回听。时间戳来自模型或导入字幕，缺失时间戳会标明整段/不精确。
 - 导入 SRT 或本工具导出的 JSON 不需要模型。导出的 WAV 为内部 16k 单声道试听版本（非原始文件）。
 
 ## 本地运行
@@ -47,6 +47,8 @@ node --test tests/*.test.mjs
 - [SpeechRobust Bench](https://github.com/lululu123890/speechrobust-bench)：保留原音的确定性噪声试听、不同试听版本分别转写。
 - [AudioSeek RAG](https://github.com/lululu123890/audioseek-rag)：时间戳、关键词定位、从原录音回听与笔记导出（不假装是生成式问答）。
 
-模型：[onnx-community/whisper-tiny](https://huggingface.co/onnx-community/whisper-tiny)（OpenAI Whisper 多语言模型的 ONNX 版本）；固定 revision 和 Transformers.js 3.8.1；CPU/WASM 或 WebGPU。模型、运行时及其资产适用各自上游许可。示例使用原始虚构中文文本和 Windows 中文合成语音，不包含私有研究数据或真实会议录音。
+模型：[Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny)、[Base](https://huggingface.co/onnx-community/whisper-base)、[Small](https://huggingface.co/onnx-community/whisper-small)（OpenAI Whisper 多语言模型的 ONNX 版本）；固定 revision 和 Transformers.js 3.8.1；CPU/WASM 或 WebGPU。模型、运行时及其资产适用各自上游许可。示例使用原始虚构中文文本和 Windows 中文合成语音，不包含私有研究数据或真实会议录音。
+
+2026-12-31：已在公开网页实际完成 Tiny 模型 CPU/WASM 中文转写，返回 4 个时间戳片段，含明显错字；示例字幕可用于回听核对。所有模型仍应人工校对。
 
 AI-assisted project. MIT license for project code.

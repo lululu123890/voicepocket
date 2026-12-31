@@ -1,16 +1,19 @@
 import {TARGET_RATE,MAX_SECONDS,MAX_BYTES,inspectAudio,bins,enhance,addNoise,encodeWav,timeLabel,normalizeSegments,asrSegments,searchSegments,parseSrt,makeSrt,makeText} from "./core.mjs?v=1";
+import {chooseModel} from "./model-catalog.mjs?v=2";
 const $=id=>document.getElementById(id),audio=$("audio"),canvas=$("wave");
-let rec=null,mode="original",versions=[],current=null,onlyStars=false,dirty=false,loading=false,worker=null,ready=false,busy=false,pending=null,stopAt=null,edit=null,toastTimer,loadSerial=0,modelDevice="";
+let rec=null,mode="original",versions=[],current=null,onlyStars=false,dirty=false,loading=false,worker=null,ready=false,busy=false,pending=null,stopAt=null,edit=null,toastTimer,loadSerial=0,modelDevice="",loadedModel="";
 const modeLabel={original:"原声",enhanced:"清晰试听",noisy:"模拟嘈杂"};
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 function flash(text){$("toast").textContent=text;$("toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("toast").hidden=true},2500)}
 function notice(text,warn=false){$("notice").textContent=text;$("notice").hidden=!text;$("notice").classList.toggle("warn",warn)}
 function status(text,pct=null){$("asrStatus").textContent=text;$("asrProgress").hidden=pct===null;if(pct!==null)$("asrProgress").value=Math.min(100,Math.max(0,pct))}
+const chosen=()=>chooseModel($("modelQuality").value);
+function modelHint(){const m=chosen();return "点击转写才会下载"+m.name+"模型（权重约 "+m.mb+" MB，另有运行时文件）。"}
 function size(n){return n>=1024*1024?(n/1024/1024).toFixed(1)+" MB":(n/1024).toFixed(0)+" KB"}
 function canReplace(){return !dirty||window.confirm("当前录音的转写或笔记尚可能需要保留。确定更换？可以先导出文字。")}
 function refreshControls(){
  $("heroUpload").disabled=busy||loading;$("uploadPick").disabled=busy||loading;$("demoBtn").disabled=busy||loading;$("clearFile").disabled=busy||loading;$("audioFile").disabled=busy||loading;
- $("transcribe").disabled=!rec||busy||loading;$("stop").hidden=!busy;$("device").disabled=busy||ready;$("language").disabled=busy;
+ $("transcribe").disabled=!rec||busy||loading;$("stop").hidden=!busy;$("device").disabled=busy||ready;$("language").disabled=busy;$("modelQuality").disabled=busy;
  $("importSubBtn").disabled=!rec||loading;$("addSegment").disabled=!rec;$("versions").disabled=!versions.length;
  if($("releaseModel")){$("releaseModel").hidden=!ready||busy;$("releaseModel").disabled=busy}
  for(const id of ["exportTxt","exportSrt","exportNotes","exportJson"])$(id).disabled=!(getVersion()?.segments.length);
@@ -51,7 +54,7 @@ async function loadFile(file,demo=null){
   renderQuality();switchMode("original",true);
   if(demo)addVersion("合成示例字幕",normalizeSegments(demo.segments,rec.duration),"示例文字与时间按合成音频标注；不是模型生成。",false);
   else{renderVersions();renderSegments()}
-  status(ready?"本机模型已就绪，点击转写即可。":"点击转写才会下载模型（权重约 41 MB，另有运行时文件）。");
+  status(ready?"本机模型已就绪，点击转写即可。":modelHint());
   notice(demo?"已加载合成会议示例。试试搜索「周五」，点击对应的时间回听。":"录音导入成功。可以先试听，再选择自动转写。");
   $("workspaceTitle").scrollIntoView({block:"start",behavior:"smooth"});
  }catch(e){if(url)URL.revokeObjectURL(url);notice("无法读取此录音："+String(e?.message||e).slice(0,140),true)}
@@ -124,25 +127,26 @@ function download(name,data,type){const blob=data instanceof Blob?data:new Blob(
 function prefix(){return (rec?.title||"声笺").replace(/[\\/:*?"<>|]/g,"_").replace(/\.[^.]+$/,"").slice(0,80)}
 $("downloadAudio").onclick=()=>{if(!rec)return;download(prefix()+"-"+modeLabel[mode]+".wav",encodeWav(getMode(mode).samples,rec.rate),"audio/wav");flash("导出 16k 单声道 WAV")};
 $("exportTxt").onclick=()=>{const v=getVersion();if(v)download(prefix()+".txt",makeText(v.segments),"text/plain;charset=utf-8")};$("exportSrt").onclick=()=>{const v=getVersion();if(v)download(prefix()+".srt",makeSrt(v.segments),"text/plain;charset=utf-8")};$("exportNotes").onclick=()=>{const v=getVersion();if(!v)return;if(!v.segments.some(s=>s.star||s.note)){flash("先标记重点或添加笔记");return}download(prefix()+"-重点.txt",makeText(v.segments,true),"text/plain;charset=utf-8")};$("exportJson").onclick=()=>{const v=getVersion();if(v)download(prefix()+".json",JSON.stringify({recording:rec.title,duration:rec.duration,version:v.label,segments:v.segments},null,2),"application/json")};
-function unloadModel(){if(worker)worker.terminate();worker=null;ready=false;busy=false;pending=null;modelDevice="";$("modelBadge").textContent="无需账号";refreshControls()}
-function beginTranscribe(){if(!rec||!pending||pending.recording!==rec.id)return;status("本机 AI 正在转写 "+pending.modeLabel+" 版本…");const pcm=getMode(pending.mode).samples.slice();worker.postMessage({type:"transcribe",audio:pcm,language:pending.language},[pcm.buffer])}
+function unloadModel(){if(worker)worker.terminate();worker=null;ready=false;busy=false;pending=null;modelDevice="";loadedModel="";$("modelBadge").textContent="无需账号";refreshControls()}
+function beginTranscribe(){if(!rec||!pending||pending.recording!==rec.id)return;status("本机 AI 正在转写 "+pending.modeLabel+" · "+chooseModel(pending.model).name+" 版本…");const pcm=getMode(pending.mode).samples.slice();worker.postMessage({type:"transcribe",audio:pcm,language:pending.language},[pcm.buffer])}
 function startTranscribe(){
  if(!rec||busy||loading)return;
- pending={recording:rec.id,mode,modeLabel:modeLabel[mode],language:$("language").value};busy=true;refreshControls();
+ pending={recording:rec.id,mode,modeLabel:modeLabel[mode],language:$("language").value,model:chosen().key};busy=true;refreshControls();
  if(ready){beginTranscribe();return}
  if(!window.Worker||!window.isSecureContext||location.protocol==="file:"){unloadModel();status("自动转写需要 HTTPS 或 localhost。仍可导入字幕、检查音质和编辑笔记。");return}
- try{worker=new Worker(new URL("./asr-worker.mjs",import.meta.url),{type:"module"})}catch(e){unloadModel();status("无法启动模型，仍可使用其它功能。");return}
+ try{worker=new Worker(new URL("./asr-worker.mjs?v=2",import.meta.url),{type:"module"})}catch(e){unloadModel();status("无法启动模型，仍可使用其它功能。");return}
  worker.onmessage=({data:m})=>{
   if(m.type==="status")status(m.message);
   else if(m.type==="progress")status("正在下载 "+m.file+"（当前文件进度）",m.pct??null);
-  else if(m.type==="ready"){ready=true;modelDevice=m.device;$("modelBadge").textContent=m.device==="webgpu"?"WebGPU 已就绪":"CPU 已就绪";beginTranscribe()}
+  else if(m.type==="ready"){ready=true;modelDevice=m.device;loadedModel=m.key||pending?.model||chosen().key;$("modelBadge").textContent=(m.device==="webgpu"?"GPU":"CPU")+" · "+chooseModel(loadedModel).name;beginTranscribe()}
   else if(m.type==="result"){const request=pending;pending=null;busy=false;
-   if(rec&&request?.recording===rec.id){const result=asrSegments(m.result,rec.duration);if(result.segments.length){const label=request.modeLabel+" · AI 转写";addVersion(label,result.segments,"Whisper 本机转写"+(result.estimated?"；部分时间范围未精确生成，请回听核对。":"；可编辑修正。"));status("完成：生成 "+result.segments.length+" 段文字。可以搜索、回听和修改。");flash("转写已完成")}else status("模型没有识别到文字。请检查录音、语言选项或换一个试听版本。");}
+   if(rec&&request?.recording===rec.id){const result=asrSegments(m.result,rec.duration);if(result.segments.length){const label=request.modeLabel+" · AI 转写（"+chooseModel(request.model).name+"）";addVersion(label,result.segments,"Whisper "+request.model+" 本机转写"+(result.estimated?"；部分时间范围未精确生成，请回听核对。":"；可编辑修正。"));status("完成：生成 "+result.segments.length+" 段文字。可以搜索、回听和修改。");flash("转写已完成")}else status("模型没有识别到文字。请检查录音、语言选项或换一个试听版本。");}
    refreshControls();}
   else if(m.type==="error"){unloadModel();status("本机转写未完成：网络、设备或内存可能不足。请重试，或切换 CPU；也可导入字幕。");console.warn("Whisper:",m.message);}
  };
- worker.onerror=e=>{e.preventDefault();unloadModel();status("模型运行出错。可重试或导入字幕。")};status("准备下载免费本机模型（权重约 41 MB）…");worker.postMessage({type:"load",device:$("device").value});
+ worker.onerror=e=>{e.preventDefault();unloadModel();status("模型运行出错。可重试或导入字幕。")};status("准备下载"+chosen().name+"本机模型（权重约 "+chosen().mb+" MB）…");worker.postMessage({type:"load",device:$("device").value,model:pending.model});
 }
+$("modelQuality").onchange=()=>{if(ready||worker)unloadModel();status(modelHint())};
 $("transcribe").onclick=startTranscribe;$("stop").onclick=()=>{unloadModel();status("已停止，已有录音与笔记不受影响。模型文件由浏览器缓存。")};
 if($("releaseModel"))$("releaseModel").onclick=()=>{unloadModel();status("已释放模型，可切换推理设备重新加载。")};
 $("heroUpload").onclick=$("uploadPick").onclick=()=>{if(!busy&&!loading)$("audioFile").click()};if($("replaceFile"))$("replaceFile").onclick=()=>$("audioFile").click();

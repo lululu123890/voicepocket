@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7f3">
 <title>声笺 VoicePocket · 录音变笔记</title><meta name="description" content="上传录音，检查音质、自动转写、搜索时间点和整理笔记。浏览器本机处理，不上传音频。">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main class="shell">
@@ -27,9 +27,9 @@
 </div>
 <div class="right-column">
 <div class="card transcribe-card"><div class="card-head"><div><div class="overline">03 / 自动转写</div><h3>录音变文字</h3><p class="muted">免费的本机 Whisper 语音识别。</p></div><span class="pill" id="modelBadge">无需账号</span></div>
-<div class="asr-controls"><label>语言<select id="language"><option value="chinese">中文</option><option value="auto">自动识别</option><option value="english">英文</option></select></label><label>设备<select id="device"><option value="auto">自动</option><option value="cpu">CPU 兼容</option><option value="gpu">WebGPU</option></select></label></div>
+<div class="asr-controls"><label>语言<select id="language"><option value="chinese">中文</option><option value="auto">自动识别</option><option value="english">英文</option></select></label><label>设备<select id="device"><option value="auto">自动</option><option value="cpu">CPU 兼容</option><option value="gpu">WebGPU</option></select></label><label class="quality-select">转写质量<select id="modelQuality"><option value="base" selected>均衡 · 推荐（约 77 MB）</option><option value="tiny">快速（约 41 MB）</option><option value="small">细致（约 249 MB，更慢）</option></select></label></div>
 <div class="asr-actions"><button id="transcribe" class="primary">✦ 转写当前试听版</button><button id="stop" class="secondary" hidden>停止</button><button id="releaseModel" class="text-button" hidden>释放模型</button><button id="importSubBtn" class="secondary">导入已有字幕</button><input id="importSub" type="file" accept=".srt,.json" hidden></div>
-<div id="asrStatus" class="status">点击转写才会下载模型（权重约 41 MB，另有运行时文件）。</div><progress id="asrProgress" max="100" value="0" hidden></progress>
+<div id="asrStatus" class="status">点击转写才会下载均衡模型（权重约 77 MB，另有运行时文件）。</div><progress id="asrProgress" max="100" value="0" hidden></progress>
 <p class="small muted">原声、清晰或嘈杂版本均可单独转写；结果保存为不同文字版本，方便对照，不覆盖已有编辑。</p></div>
 <div class="card transcript-card"><div class="card-head"><div><div class="overline">04 / 查找和记录</div><h3>录音笔记</h3></div><select id="versions" aria-label="选择转写版本" disabled><option>暂无转写</option></select></div>
 <div id="transcriptInfo" class="status">先转写录音，或导入已有 SRT / JSON 字幕。</div>
@@ -42,5 +42,5 @@
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="editDialog"><form method="dialog" id="editForm"><h3 id="editTitle">添加文字</h3><div class="asr-controls"><label>起始（秒）<input id="editStart" type="number" min="0" step=".01" required></label><label>结束（秒）<input id="editEnd" type="number" min="0" step=".01" required></label></div><label>文字<textarea id="editText" rows="4" maxlength="6000" required></textarea></label><label>我的笔记（可空）<textarea id="editNote" rows="2" maxlength="2000"></textarea></label><p id="editError" class="error" role="alert"></p><div class="asr-actions"><button id="editSave" type="button" class="primary">保存</button><button class="secondary" value="cancel" formnovalidate>取消</button></div></form></dialog>
-<script type="module" src="app.mjs?v=1"></script>
+<script type="module" src="app.mjs?v=2"></script>
 </body></html>
