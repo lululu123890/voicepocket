@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7f3">
+<title>声笺 VoicePocket · 录音变笔记</title><meta name="description" content="上传录音，检查音质、自动转写、搜索时间点和整理笔记。浏览器本机处理，不上传音频。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+<nav class="nav"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>声笺 <small>VoicePocket</small></span></a><div class="nav-right"><span class="privacy"><i></i> 本机处理 · 不上传</span><a href="https://github.com/lululu123890/voicepocket" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></nav>
+<header class="hero"><div class="hero-copy"><span class="kicker">YOUR AUDIO, FOUND.</span><h1>把录音，变成<br><em>能搜索的笔记。</em></h1><p>会议忘了要点？课堂想找某句话？导入录音，检查音质、转成文字、点击时间点回听，并把重要内容留下来。</p><div class="hero-buttons"><button id="heroUpload" class="primary">＋ 导入录音</button><button id="demoBtn" class="secondary">▶ 体验示例</button></div><p class="privacy-note">支持浏览器可解码的 WAV / MP3 / M4A / OGG 等，不需要账号或付费 API。</p></div><div class="hero-art" aria-hidden="true"><div class="orbit one"></div><div class="orbit two"></div><div class="orbit three"></div><div class="record"><span>VOICE / 01</span><div class="art-wave"><i style="--h:20%"></i><i style="--h:46%"></i><i style="--h:68%"></i><i style="--h:32%"></i><i style="--h:86%"></i><i style="--h:100%"></i><i style="--h:57%"></i><i style="--h:38%"></i><i style="--h:70%"></i><i style="--h:32%"></i><i style="--h:18%"></i></div><span class="record-time">00:29 <span>●</span></span></div><div class="note-float"><b>✓ 重点</b><p>下周三完成网页原型</p><small>00:06 · 点击回听</small></div></div></header>
+<section class="value-row" aria-label="功能介绍"><div><span class="vicon">◉</span><div><b>听得清</b><small>音质检查与试听调整</small></div></div><div><span class="vicon">▤</span><div><b>记得住</b><small>本机 AI 转写和可编辑文本</small></div></div><div><span class="vicon">⌕</span><div><b>找得到</b><small>查关键词、定位时间和导出笔记</small></div></div></section>
+<div class="workspace-title" id="workspaceTitle"><h2>我的录音工作台 <span>WORKSPACE</span></h2><div><button id="replaceFile" class="text-button" hidden>＋ 更换录音</button><button id="clearFile" class="text-button" hidden>清空当前录音</button></div></div>
+<input type="file" id="audioFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac" hidden>
+<div id="notice" class="notice" role="status" hidden></div>
+<section id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择或拖放录音文件"><span class="upload-icon">↑</span><h3>拖放录音到这里，或点击导入</h3><p>单次一段录音，建议 20 分钟以内、80 MB 以下</p><button id="uploadPick" class="secondary">选择音频文件</button><small>文件始终留在你的设备上。</small></section>
+<section id="work" class="work" hidden>
+<div class="left-column">
+<div class="card player-card"><div class="card-head"><div><div class="overline">01 / 录音播放器</div><h3 id="audioName">未导入</h3><p id="audioMeta" class="muted"></p></div><span id="modeBadge" class="pill">原声</span></div>
+<div class="wave-wrap"><canvas id="wave" width="760" height="124" aria-label="音频波形，点击定位播放" role="img"></canvas><div class="time-row"><span id="currentTime">00:00</span><span id="duration">00:00</span></div><input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="定位播放进度"></div>
+<audio id="audio" controls preload="metadata"></audio>
+<div class="mode-row" role="group" aria-label="试听版本"><button data-mode="original" aria-pressed="true">原声</button><button data-mode="enhanced" aria-pressed="false">清晰试听</button><button data-mode="noisy" aria-pressed="false">模拟嘈杂</button><button id="downloadAudio" class="text-button">↓ 导出当前试听 WAV</button></div>
+<p id="modeHelp" class="muted small">原文件保持不变；清晰试听只调整低频及音量，并非专业降噪。</p></div>
+<div class="card quality-card"><div class="card-head"><div><div class="overline">02 / 音质体检</div><h3>这段录音好听清吗？</h3></div><span id="qualityBadge" class="pill"></span></div>
+<div class="quality-metrics"><div><small>平均音量</small><b id="volumeStat">—</b><span id="volumeHint">—</span></div><div><small>疑似爆音</small><b id="clipStat">—</b><span id="clipHint">—</span></div><div><small>安静片段</small><b id="quietStat">—</b><span>正常停顿也会计入</span></div></div>
+<div id="qualityFlags" class="flag-list"></div><p class="small muted">音质检查基于浏览器解码后音频的近似音量、削波和安静比例；并非真实噪声比或语音清晰度评分。</p></div>
+<div class="card tips"><div class="overline">小提示</div><h3>让笔记更可靠</h3><p>先试听原音，再试清晰版。AI 转写不一定全对，尤其是专有名词、多人重叠或嘈杂录音；点击时间点回听后修正。</p></div>
+</div>
+<div class="right-column">
+<div class="card transcribe-card"><div class="card-head"><div><div class="overline">03 / 自动转写</div><h3>录音变文字</h3><p class="muted">免费的本机 Whisper 语音识别。</p></div><span class="pill" id="modelBadge">无需账号</span></div>
+<div class="asr-controls"><label>语言<select id="language"><option value="chinese">中文</option><option value="auto">自动识别</option><option value="english">英文</option></select></label><label>设备<select id="device"><option value="auto">自动</option><option value="cpu">CPU 兼容</option><option value="gpu">WebGPU</option></select></label></div>
+<div class="asr-actions"><button id="transcribe" class="primary">✦ 转写当前试听版</button><button id="stop" class="secondary" hidden>停止</button><button id="releaseModel" class="text-button" hidden>释放模型</button><button id="importSubBtn" class="secondary">导入已有字幕</button><input id="importSub" type="file" accept=".srt,.json" hidden></div>
+<div id="asrStatus" class="status">点击转写才会下载模型（权重约 41 MB，另有运行时文件）。</div><progress id="asrProgress" max="100" value="0" hidden></progress>
+<p class="small muted">原声、清晰或嘈杂版本均可单独转写；结果保存为不同文字版本，方便对照，不覆盖已有编辑。</p></div>
+<div class="card transcript-card"><div class="card-head"><div><div class="overline">04 / 查找和记录</div><h3>录音笔记</h3></div><select id="versions" aria-label="选择转写版本" disabled><option>暂无转写</option></select></div>
+<div id="transcriptInfo" class="status">先转写录音，或导入已有 SRT / JSON 字幕。</div>
+<div class="search-row"><input id="search" type="search" placeholder="搜索关键词，例如「周五」…" aria-label="搜索录音文字"><button id="onlyStars" aria-pressed="false" class="secondary">☆ 只看重点</button></div>
+<div class="note-actions"><button id="addSegment" class="text-button">＋ 手动添加文字</button><button id="exportTxt" class="text-button">↓ 全文 TXT</button><button id="exportSrt" class="text-button">↓ SRT</button><button id="exportNotes" class="text-button">↓ 重点笔记</button><button id="exportJson" class="text-button">↓ JSON</button></div>
+<div id="segments" class="segments" aria-live="polite"><div class="empty">文字会出现在这里。点击时间点直接跳到录音。</div></div></div>
+</div>
+</section>
+<footer><span>VoicePocket · 声笺</span><span>本地运行 · 无需账号 · MIT</span><a href="https://github.com/lululu123890/voicepocket" target="_blank" rel="noopener noreferrer">源码与项目说明 ↗</a></footer>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="editDialog"><form method="dialog" id="editForm"><h3 id="editTitle">添加文字</h3><div class="asr-controls"><label>起始（秒）<input id="editStart" type="number" min="0" step=".01" required></label><label>结束（秒）<input id="editEnd" type="number" min="0" step=".01" required></label></div><label>文字<textarea id="editText" rows="4" maxlength="6000" required></textarea></label><label>我的笔记（可空）<textarea id="editNote" rows="2" maxlength="2000"></textarea></label><p id="editError" class="error" role="alert"></p><div class="asr-actions"><button id="editSave" type="button" class="primary">保存</button><button class="secondary" value="cancel" formnovalidate>取消</button></div></form></dialog>
+<script type="module" src="app.mjs?v=1"></script>
+</body></html>
